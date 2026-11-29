@@ -186,7 +186,14 @@ def show_case_detail(case):
 
     with col1:
         st.write("**Assignment**")
-        st.write(case.get("fileName", "Unknown"))
+        st.write(
+            case.get("assignmentName")
+            or case.get("fileName", "Unknown")
+        )
+
+        st.caption(
+            f"Uploaded file: {case.get('fileName', 'Unknown')}"
+)
 
     with col2:
         st.write("**Student Email**")
@@ -397,7 +404,7 @@ if page == "Open Cases":
                 col1, col2, col3 = st.columns([2, 2, 1])
 
                 with col1:
-                    st.subheader(case.get("fileName", "Unknown assignment"))
+                    st.subheader(case.get("assignmentName") or case.get("fileName", "Unknown assignment"))
                     st.caption(case.get("caseId", "No case ID"))
 
                 with col2:
@@ -451,7 +458,7 @@ elif page == "Resolved Cases":
 
                 with col1:
                     st.subheader(
-                        case.get("fileName", "Unknown assignment")
+                        case.get("assignmentName") or case.get("fileName", "Unknown assignment")
                     )
                     st.caption(case.get("caseId", "No case ID"))
 

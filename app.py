@@ -601,6 +601,7 @@ elif page == "Insights":
     try:
         open_cases = get_open_cases()
         resolved_cases = get_resolved_cases()
+        all_cases = open_cases + resolved_cases
 
         total_cases = len(open_cases) + len(resolved_cases)
         pending_review = sum(
@@ -743,6 +744,58 @@ elif page == "Insights":
 
         st.divider()
 
+
+        # -----------------------------------
+        # Improvement opportunities
+        # -----------------------------------
+
+        flagged_cases = [
+            case for case in all_cases
+            if case.get("improvementFlag") is True
+        ]
+
+        topic_labels = {
+            "FORMATTING": "Formatting",
+            "SOURCE_REQUIREMENTS": "Source Requirements",
+            "WORD_COUNT_LENGTH": "Word Count / Length",
+            "ASSIGNMENT_INSTRUCTIONS": "Assignment Instructions",
+            "SUBMISSION_REQUIREMENTS": "Submission Requirements",
+            "QUANTITATIVE_REQUIREMENTS":
+                "Quantitative / Calculation Requirements",
+            "OTHER": "Other",
+        }
+
+        topic_counts = {}
+
+        for case in flagged_cases:
+            topic = case.get("feedbackTopic")
+
+            if topic:
+                topic_counts[topic] = topic_counts.get(topic, 0) + 1
+
+        st.subheader("Recurring Improvement Opportunities")
+
+        st.caption(
+            "Topics manually flagged by academic reviewers as recurring "
+            "sources of student confusion or opportunities to improve guidance."
+        )
+
+        if not topic_counts:
+            st.info("No improvement opportunities have been flagged yet.")
+        else:
+            sorted_topics = sorted(
+                topic_counts.items(),
+                key=lambda item: item[1],
+                reverse=True,
+            )
+
+            for topic, count in sorted_topics:
+                label = topic_labels.get(topic, topic)
+
+                with st.container(border=True):
+                    st.markdown(f"**{label}**")
+                    st.write(f"{count} flagged case{'s' if count != 1 else ''}")
+
         # -----------------------------------
         # Feedback-loop interpretation
         # -----------------------------------
@@ -750,11 +803,11 @@ elif page == "Insights":
         st.subheader("Feedback Loop")
 
         st.info(
-            "These metrics can help identify where the workflow "
-            "frequently requires human intervention. Repeated "
-            "escalations or academic-review patterns can inform "
-            "future improvements to retrieval, deterministic "
-            "verification, routing rules, and assignment guidance."
+            "Academic reviewers can manually flag cases that represent "
+            "recurring sources of student confusion. These structured feedback "
+            "signals are aggregated across cases to help the academic team "
+            "identify patterns and prioritize improvements to assignment "
+            "guidance, student resources, retrieval logic, and routing rules."
         )
 
     except (requests.RequestException, ValueError) as error:

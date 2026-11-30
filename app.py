@@ -375,7 +375,7 @@ def show_case_detail(case):
         )
 
         feedback_topics = {
-            "APA / Citation Formatting": "APA_FORMATTING",
+            "Document / Citation Formatting": "FORMATTING",
             "Source Requirements": "SOURCE_REQUIREMENTS",
             "Word Count / Length": "WORD_COUNT_LENGTH",
             "Assignment Instructions": "ASSIGNMENT_INSTRUCTIONS",

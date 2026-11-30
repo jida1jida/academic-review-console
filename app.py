@@ -21,6 +21,9 @@ N8N_RESOLVE_EXTERNAL_URL = (
 N8N_RESOLVED_CASES_URL = (
     f"{N8N_BASE_URL}/webhook/academic-review/resolved-cases"
 )
+N8N_FEEDBACK_URL = (
+    f"{N8N_BASE_URL}/webhook/academic-review/feedback"
+)
 
 def get_open_cases():
     response = requests.get(N8N_OPEN_CASES_URL, timeout=10)
@@ -93,6 +96,33 @@ def resolve_case_externally(case_id, resolution_notes):
 
     response = requests.post(
         N8N_RESOLVE_EXTERNAL_URL,
+        json=payload,
+        timeout=10,
+    )
+
+    response.raise_for_status()
+
+    if not response.text.strip():
+        raise ValueError("n8n returned an empty response.")
+
+    try:
+        return response.json()
+    except requests.exceptions.JSONDecodeError:
+        raise ValueError(
+            f"n8n did not return valid JSON. "
+            f"Response received: {response.text[:500]}"
+        )
+
+
+def save_case_feedback(case_id, feedback_topic, improvement_flag):
+    payload = {
+        "caseId": case_id,
+        "feedbackTopic": feedback_topic,
+        "improvementFlag": improvement_flag,
+    }
+
+    response = requests.post(
+        N8N_FEEDBACK_URL,
         json=payload,
         timeout=10,
     )
@@ -330,6 +360,65 @@ def show_case_detail(case):
                 f"Academic response sent "
                 f"{format_time(responded_at)}"
             )
+
+
+    # -----------------------------------------
+    # Feedback / improvement opportunity
+    # -----------------------------------------
+
+    st.divider()
+
+    with st.expander("💡 Feedback & Improvement"):
+        st.caption(
+            "Flag this case if it represents a recurring source "
+            "of student confusion or an opportunity to improve guidance."
+        )
+
+        feedback_topics = {
+            "APA / Citation Formatting": "APA_FORMATTING",
+            "Source Requirements": "SOURCE_REQUIREMENTS",
+            "Word Count / Length": "WORD_COUNT_LENGTH",
+            "Assignment Instructions": "ASSIGNMENT_INSTRUCTIONS",
+            "Submission Requirements": "SUBMISSION_REQUIREMENTS",
+            "Quantitative / Calculation Requirements":
+                "QUANTITATIVE_REQUIREMENTS",
+            "Other": "OTHER",
+        }
+
+        selected_topic = st.selectbox(
+            "Feedback topic",
+            options=list(feedback_topics.keys()),
+        )
+
+        improvement_flag = st.checkbox(
+            "Flag as improvement opportunity"
+        )
+
+        if st.button(
+            "Save Feedback",
+            type="secondary",
+            key=f"feedback_{case.get('caseId')}",
+        ):
+            if not improvement_flag:
+                st.warning(
+                    "Select 'Flag as improvement opportunity' "
+                    "before saving feedback."
+                )
+            else:
+                try:
+                    save_case_feedback(
+                        case.get("caseId"),
+                        feedback_topics[selected_topic],
+                        improvement_flag,
+                    )
+
+                    st.success(
+                        "Feedback saved as an improvement opportunity."
+                    )
+
+                except (requests.RequestException, ValueError) as error:
+                    st.error("Unable to save case feedback.")
+                    st.exception(error)
 
     # -----------------------------------------
     # External / administrative case resolution
